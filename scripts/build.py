@@ -35,7 +35,7 @@ def build(path):
             if f<1:m=round(f*1440);return f'{m//60:02d}:{m%60:02d}'
         except:pass
         return v.strip()
-    REF=['喫茶咖啡','餐廳','超市','錢湯','備案']
+    REF=['飲み物','喫茶咖啡','餐廳','超市','銭湯','錢湯','備案']
     days=[];refs=[];cur=None;total=''
     for r in range(2,rows+1):
         a=re.sub(r'\s+','',s('A',r));name=s('C',r)
