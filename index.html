@@ -135,6 +135,9 @@ body.lock{overflow:hidden}
 .sum3 div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column}
 .sum3 span{font-size:12px;color:var(--mute)}
 .sum3 b{font:500 16px var(--mono)}
+.sum3 .cs{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;align-items:stretch;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.sum3 small{font-size:11px;color:var(--mute);margin-top:2px}
+.sum3 b.neg{color:var(--warn)}
 .xr{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:6px;color:var(--ink);font:inherit;cursor:pointer}
 .xr small{display:block;color:var(--mute);font-size:12px}
 .xr b{font:500 15px var(--mono)}
@@ -197,6 +200,7 @@ var EXP=[];
 try{EXP=JSON.parse(localStorage.getItem('exp2612')||'[]')||[]}catch(e){EXP=[]}
 EXP.forEach(function(x){if(x.cat==='交通卡儲值')x.cat='儲值';if(x.m==='suica')x.m='cash'});
 function saveExp(){try{localStorage.setItem('exp2612',JSON.stringify(EXP))}catch(e){}}
+var CASH=0;try{CASH=+localStorage.getItem('cash2612')||0}catch(e){}
 var CURDAY='',MTX={cash:'現金',card:'信用卡'};
 function yen(n){return '¥'+Number(n).toLocaleString()}
 function shopTotal(name){var s=0;EXP.forEach(function(x){if(x.shop===name)s+=x.amt});return s}
@@ -253,7 +257,7 @@ function expHtml(){
   var h='<div class="dayhead"><div class="pills"><h2>記帳</h2></div><span class="rt"><span class="cost">日圓 JPY</span><button type="button" class="tg" id="bkx">備份</button><button type="button" class="tg" id="imx">匯入</button><input type="file" id="imf" accept=".json,application/json" hidden></span></div>';
   var lb=0;try{lb=+localStorage.getItem('bk2612')||0}catch(e){}
   if(EXP.length&&new Date(lb).toDateString()!==new Date().toDateString())h+='<p class="fn" id="bkn">'+(lb?'今天還沒備份':'還沒備份過')+'，記帳紀錄只存在這支手機裡。按右上「備份」存成檔案。</p>';
-  h+='<div class="sum3"><div><span>合計</span><b>'+yen(tot)+'</b></div><div><span>現金</span><b>'+yen(cash)+'</b></div><div><span>信用卡</span><b>'+yen(card)+'</b></div></div>';
+  h+='<div class="sum3"><div><span>合計</span><b>'+yen(tot)+'</b></div><button type="button" class="cs" id="csx"><span>'+(CASH?'現金剩餘':'現金')+'</span><b'+(CASH&&CASH<cash?' class="neg"':'')+'>'+yen(CASH?CASH-cash:cash)+'</b><small>'+(CASH?'已用 '+yen(cash):'點此設定金額')+'</small></button><div><span>信用卡</span><b>'+yen(card)+'</b></div></div>';
   h+='<div class="bar xb"><button type="button" class="tg addx" data-c="儲值">＋ 儲值</button><button type="button" class="tg addx" data-c="餐費">＋ 餐費</button><button type="button" class="tg addx" data-c="咖啡甜點">＋ 咖啡甜點</button><button type="button" class="tg addx" data-c="超商">＋ 超商</button><button type="button" class="tg addx" data-c="購物">＋ 購物</button><button type="button" class="tg addx" data-c="">＋ 其他</button></div>';
   if(!EXP.length){return h+'<p class="empty">還沒有紀錄。勾選店家後點「現金」或「信用卡」開始記帳，臨時的花費按上面的分類。</p>'+planHtml()}
   var days=[];EXP.forEach(function(x){if(days.indexOf(x.day)<0)days.push(x.day)});
@@ -275,7 +279,7 @@ function planHtml(){
   return '<h3 class="reg">行程預估<span>不列入上方合計</span></h3><div class="total"><div><span>住宿</span><b>¥'+stay.toLocaleString()+'</b></div><div><span>交通與門票</span><b>¥'+other.toLocaleString()+'</b></div><div class="sum"><span>整趟旅程 JPY 總計</span><b>¥'+esc(D.total)+'</b></div></div>';
 }
 function backupExp(btn){
-  var data=JSON.stringify({app:'tokyo2612',v:1,saved:new Date().toISOString(),exp:EXP,chk:DONE}),nm='tokyo-backup-'+new Date().toISOString().slice(0,10)+'.json',lab=btn.textContent;
+  var data=JSON.stringify({app:'tokyo2612',v:1,saved:new Date().toISOString(),exp:EXP,chk:DONE,cash:CASH}),nm='tokyo-backup-'+new Date().toISOString().slice(0,10)+'.json',lab=btn.textContent;
   function flash(t){try{localStorage.setItem('bk2612',Date.now())}catch(e){}var n=document.getElementById('bkn');if(n)n.parentNode.removeChild(n);btn.textContent=t;setTimeout(function(){btn.textContent=lab},1500)}
   function dl(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=nm;document.body.appendChild(a);a.click();document.body.removeChild(a);flash('已下載')}
   try{var f=new File([data],nm,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).then(function(){flash('已備份')},function(e){if(!e||e.name!=='AbortError')dl()});return}}catch(e){}
@@ -290,6 +294,7 @@ function importExp(file){
       if(!confirm('匯入會取代目前的記帳與勾選紀錄（'+o.exp.length+' 筆）。確定嗎？'))return;
       EXP=o.exp;DONE=o.chk&&typeof o.chk==='object'?o.chk:{};
       EXP.forEach(function(x){if(x.cat==='交通卡儲值')x.cat='儲值';if(x.m==='suica')x.m='cash'});
+      if(typeof o.cash==='number'){CASH=o.cash;try{localStorage.setItem('cash2612',CASH)}catch(x){}}
       saveExp();saveDone();show(false);
     }catch(e){alert('這不是有效的備份檔')}
   };
@@ -370,6 +375,7 @@ view.addEventListener('click',function(e){
   var xr=e.target.closest('.xr');if(xr){openSheet({id:xr.getAttribute('data-id')});return}
   var ax=e.target.closest('.addx');if(ax){openSheet({shop:'',cat:ax.getAttribute('data-c')||'',day:todayKey});return}
   var ch=e.target.closest('h3.cl');if(ch){var dk0=ch.getAttribute('data-d'),nx=ch.nextElementSibling,o=!nx.hidden;nx.hidden=o;ch.classList.toggle('off',o);ch.setAttribute('aria-expanded',!o);if(o)COL[dk0]=1;else delete COL[dk0];try{localStorage.setItem('col2612',JSON.stringify(COL))}catch(x){}return}
+  if(e.target.closest('#csx')){var v=prompt('這趟帶的日幣現金總共多少？\n之後換錢或領錢，再回來改成新的總額。',CASH||'');if(v===null)return;CASH=+String(v).replace(/[^\d]/g,'')||0;try{localStorage.setItem('cash2612',CASH)}catch(x){}show(false);return}
   if(e.target.closest('#bkx')){backupExp(e.target.closest('#bkx'));return}
   if(e.target.closest('#imx')){var imf=document.getElementById('imf');if(imf)imf.click();return}
   if(e.target.closest('.tg')){HIDE=!HIDE;try{localStorage.setItem('hide2612',HIDE?'1':'0')}catch(x){}show(false);return}
