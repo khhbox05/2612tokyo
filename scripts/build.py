@@ -35,12 +35,11 @@ def build(path):
             if f<1:m=round(f*1440);return f'{m//60:02d}:{m%60:02d}'
         except:pass
         return v.strip()
-    REF=['飲み物','喫茶咖啡','餐廳','超市','銭湯','錢湯','備案']
     days=[];refs=[];cur=None;total=''
     for r in range(2,rows+1):
         a=re.sub(r'\s+','',s('A',r));name=s('C',r)
         if re.match(r'\d+/\d+',a):cur={'date':a,'items':[]};days.append(cur)
-        elif a in REF:cur={'title':a,'items':[]};refs.append(cur)
+        elif a and a!='日期':cur={'title':a,'items':[]};refs.append(cur)
         if not name:
             if s('G',r) and not any(s(c,r) for c in 'ABDEFH'):total=money('G',r)
             continue
